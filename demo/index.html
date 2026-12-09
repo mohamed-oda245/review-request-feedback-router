@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review request and feedback router · the5vs demo</title>
+<style>
+  :root { --bg:#0d1117; --panel:#151b23; --line:#232b36; --ink:#e8edf3; --dim:#93a0af; --ok:#5cc8a1; --warn:#e0a458; --bad:#e06c6c; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 -apple-system,"Segoe UI",Roboto,Arial,sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 28px; margin: 0 0 6px; }
+  h2 { font-size: 18px; margin: 32px 0 10px; }
+  p.lead { color: var(--dim); margin: 0 0 4px; }
+  .note { color: var(--dim); font-size: 14px; margin-top: 6px; }
+  .clock { display:flex; gap:8px; flex-wrap:wrap; margin:18px 0 4px; }
+  button { background:var(--panel); color:var(--ink); border:1px solid var(--line); padding:10px 14px; border-radius:10px; font:inherit; cursor:pointer; }
+  button[aria-pressed="true"] { border-color:var(--ok); color:var(--ok); }
+  .cards { display:grid; gap:12px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; }
+  .msg { background:#0f1620; border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-top:8px; }
+  .ar { direction: rtl; text-align: right; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:baseline; }
+  .tag { font-size:12px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--dim); }
+  .tag.ok { color:var(--ok); border-color:#2c5b49; }
+  .tag.bad { color:var(--bad); border-color:#5b2c2c; }
+  .tag.warn { color:var(--warn); border-color:#5b4a2c; }
+  table { width:100%; border-collapse: collapse; font-size:14px; }
+  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--dim); font-weight:600; font-size:13px; }
+  .big { font-size:34px; font-weight:700; }
+  .grid2 { display:grid; gap:12px; grid-template-columns: 1fr 1fr; }
+  @media (max-width: 720px) { .grid2 { grid-template-columns: 1fr; } table { font-size:13px; } }
+  .flow { display:flex; gap:8px; flex-wrap:wrap; font-size:13px; color:var(--dim); }
+  .flow span { border:1px solid var(--line); border-radius:8px; padding:6px 10px; }
+  footer { margin-top:36px; color:var(--dim); font-size:13px; border-top:1px solid var(--line); padding-top:14px; }
+  code { background:#0f1620; padding:1px 5px; border-radius:5px; font-size:13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Review request and feedback router</h1>
+  <p class="lead">One n8n flow: ask patients for a rating after a visit, offer everyone the same review link, and tell staff about low ratings.</p>
+  <p class="note">Sample data only. Nine synthetic visits, no real clinic and no real patient. Nothing on this page sends anything.</p>
+  <div class="clock" id="clock">
+    <button data-at="2026-12-10T12:00:00+02:00">12:00 · midday run</button>
+    <button data-at="2026-12-10T18:00:00+02:00">18:00 · evening run</button>
+    <button data-at="2026-12-11T18:00:00+02:00">Next day 18:00</button>
+  </div>
+  <p class="note" id="nowLabel"></p>
+  <h2>Messages due now</h2>
+  <div class="cards" id="requests"></div>
+  <div class="grid2">
+    <div>
+      <h2>Summary</h2>
+      <div class="card"><div class="big" id="avg">-</div><p class="note" id="sumNote"></p><div id="byService"></div></div>
+    </div>
+    <div>
+      <h2>Ratings routed</h2>
+      <div class="cards" id="routed"></div>
+    </div>
+  </div>
+  <h2>Try a reply</h2>
+  <div class="card">
+    <p class="note" style="margin-top:0">Type what a patient might send back. The page uses the same rating parser as the flow.</p>
+    <input id="reply" placeholder="e.g. 2, or ٥, or I give it 4" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0f1620;color:var(--ink);font:inherit">
+    <p id="replyOut" class="note"></p>
+  </div>
+  <h2>Visits</h2>
+  <div class="card" style="overflow-x:auto"><table>
+    <thead><tr><th>Visit</th><th>Patient</th><th>Service</th><th>Rating</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <h2>How this maps to the n8n flow</h2>
+  <div class="flow"><span>Every 15 minutes</span> <span>&rarr;</span> <span>Visits (Sheets or database)</span> <span>&rarr;</span> <span>Feedback requests due</span> <span>+</span> <span>Route ratings</span> <span>+</span> <span>Summary</span></div>
+  <p class="note">The three branches each read the visit rows directly. The code is the same as <code>src/requests.js</code>, <code>src/router.js</code> and <code>src/summary.js</code>. Everyone who rates is offered the same public review link; a rating of 3 or lower also alerts staff. Nobody is steered away from reviewing.</p>
+  <footer>Built by the5vs. Sample data only, synthetic visits. The workflow file has no credentials and calls nothing by itself.</footer>
+</div>
+<script src="bundle.js"></script>
+<script>
+const fmt = (iso) => new Date(iso).toLocaleString('en-GB', { weekday:'short', day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit', timeZone:'Africa/Cairo' });
+const esc = (s) => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+let rows = [], AT = '2026-12-10T18:00:00+02:00';
+function render() {
+  document.getElementById('nowLabel').textContent = 'Sample clock: ' + fmt(AT) + ' (Africa/Cairo). Every figure is computed in this page from the sample rows.';
+  document.querySelectorAll('#clock button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.at === AT)));
+  const due = RRR.requests.dueRequests(rows, AT).concat(RRR.requests.dueNudges(rows, AT));
+  document.getElementById('requests').innerHTML = due.length ? due.map((r) => {
+    const v = rows.find((x) => x.id === r.visitId), ar = (v.lang || 'ar') === 'ar';
+    return '<div class="card"><div class="row"><strong>' + r.visitId + '</strong><span class="tag">' + (r.action === 'request' ? 'rating request' : 'one nudge') + '</span><span class="tag">' + esc(v.name) + '</span></div><div class="msg ' + (ar ? 'ar' : '') + '">' + esc(r.text) + '</div></div>';
+  }).join('') : '<div class="card">No requests due at this time.</div>';
+  const s = RRR.summary.summarize(rows);
+  document.getElementById('avg').textContent = s.average === null ? '-' : s.average + ' / 5';
+  document.getElementById('sumNote').textContent = s.rated + ' of ' + s.asked + ' answered (' + s.replyRate + '%), ' + s.low + ' rated 3 or lower.';
+  document.getElementById('byService').innerHTML = s.byService.map((x) => '<div class="row" style="justify-content:space-between"><span>' + esc(x.service) + '</span><span class="tag ' + (x.average <= 3 ? 'bad' : 'ok') + '">' + x.average + ' avg, ' + x.n + '</span></div>').join('');
+  document.getElementById('routed').innerHTML = RRR.router.route(rows).map((a) => '<div class="card"><div class="row"><strong>' + a.visitId + '</strong><span class="tag ' + (a.action === 'staff_alert' ? 'bad' : 'ok') + '">' + (a.action === 'staff_alert' ? 'alert staff' : 'review link') + '</span><span class="tag">' + a.rating + '/5</span></div>' + (a.comment ? '<div class="msg">' + esc(a.comment) + '</div>' : '') + '</div>').join('');
+  document.getElementById('rows').innerHTML = rows.map((v) => '<tr><td>' + v.id + '</td><td>' + esc(v.name) + '</td><td>' + esc(v.serviceEn) + '</td><td>' + (v.rating == null ? (v.requestedAt ? '<span class="tag warn">waiting</span>' : '<span class="tag">not asked</span>') : '<span class="tag ' + (v.rating <= 3 ? 'bad' : 'ok') + '">' + v.rating + '/5</span>') + '</td></tr>').join('');
+}
+document.querySelectorAll('#clock button').forEach((b) => b.addEventListener('click', () => { AT = b.dataset.at; render(); }));
+document.getElementById('reply').addEventListener('input', (e) => {
+  const r = RRR.router.parseRating(e.target.value), o = document.getElementById('replyOut');
+  o.textContent = !e.target.value ? '' : r === null ? 'No rating found. The flow would ignore this reply.' : 'Rating ' + r + '. Offer the review link' + (r <= RRR.router.LOW ? ' and alert staff.' : '.');
+});
+fetch('visits.json').then((r) => r.json()).then((d) => { rows = d; render(); })
+  .catch(() => { document.getElementById('requests').innerHTML = '<div class="card">Could not load the sample rows.</div>'; });
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+[
+  { "id": "RV-2001", "name": "Sample Patient A", "lang": "ar", "serviceAr": "فينير", "serviceEn": "veneers", "status": "completed", "completedAt": "2026-12-10T15:00:00+02:00" },
+  { "id": "RV-2002", "name": "Sample Patient B", "lang": "en", "serviceAr": "تنظيف", "serviceEn": "cleaning", "status": "completed", "completedAt": "2026-12-10T16:30:00+02:00" },
+  { "id": "RV-2003", "name": "Sample Patient C", "lang": "ar", "serviceAr": "حشو", "serviceEn": "filling", "status": "completed", "completedAt": "2026-12-09T16:00:00+02:00" },
+  { "id": "RV-2004", "name": "Sample Patient D", "lang": "en", "serviceAr": "تنظيف", "serviceEn": "cleaning", "status": "completed", "completedAt": "2026-12-09T12:00:00+02:00", "requestedAt": "2026-12-09T14:30:00+02:00" },
+  { "id": "RV-2005", "name": "Sample Patient E", "lang": "ar", "serviceAr": "فينير", "serviceEn": "veneers", "status": "completed", "completedAt": "2026-12-10T10:00:00+02:00", "requestedAt": "2026-12-10T12:10:00+02:00", "rating": 5 },
+  { "id": "RV-2006", "name": "Sample Patient F", "lang": "en", "serviceAr": "حشو", "serviceEn": "filling", "status": "completed", "completedAt": "2026-12-10T09:00:00+02:00", "requestedAt": "2026-12-10T11:05:00+02:00", "rating": 2, "comment": "Waited 40 minutes past my slot." },
+  { "id": "RV-2007", "name": "Sample Patient G", "lang": "ar", "serviceAr": "تنظيف", "serviceEn": "cleaning", "status": "completed", "completedAt": "2026-12-09T13:00:00+02:00", "requestedAt": "2026-12-09T15:00:00+02:00", "rating": 4, "reviewLinkSentAt": "2026-12-09T15:20:00+02:00" },
+  { "id": "RV-2008", "name": "Sample Patient H", "lang": "en", "serviceAr": "حشو", "serviceEn": "filling", "status": "completed", "completedAt": "2026-12-09T11:00:00+02:00", "requestedAt": "2026-12-09T13:00:00+02:00", "rating": 3, "reviewLinkSentAt": "2026-12-09T13:30:00+02:00", "staffAlertedAt": "2026-12-09T13:30:00+02:00" },
+  { "id": "RV-2009", "name": "Sample Patient I", "lang": "ar", "serviceAr": "فينير", "serviceEn": "veneers", "status": "completed", "completedAt": "2026-12-10T13:00:00+02:00", "requestedAt": "2026-12-10T15:05:00+02:00", "rating": 1, "comment": "Not what was agreed." }
+]

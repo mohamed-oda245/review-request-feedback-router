@@ -1,0 +1,119 @@
+{
+  "name": "Review request and feedback router (sample)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "*/15 * * * *"
+            }
+          ]
+        }
+      },
+      "name": "Every 15 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -220,
+        0
+      ],
+      "id": "every-15-minutes"
+    },
+    {
+      "parameters": {
+        "jsCode": "// SAMPLE rows, synthetic. Replace with a Google Sheets or database node that returns finished visits.\n// now is pinned so the sample output is identical on every run. Delete the now key in production.\nconst now = \"2026-12-10T18:00:00+02:00\";\nconst rows = [\n  { \"id\": \"RV-2001\", \"name\": \"Sample Patient A\", \"lang\": \"ar\", \"serviceAr\": \"فينير\", \"serviceEn\": \"veneers\", \"status\": \"completed\", \"completedAt\": \"2026-12-10T15:00:00+02:00\" },\n  { \"id\": \"RV-2002\", \"name\": \"Sample Patient B\", \"lang\": \"en\", \"serviceAr\": \"تنظيف\", \"serviceEn\": \"cleaning\", \"status\": \"completed\", \"completedAt\": \"2026-12-10T16:30:00+02:00\" },\n  { \"id\": \"RV-2003\", \"name\": \"Sample Patient C\", \"lang\": \"ar\", \"serviceAr\": \"حشو\", \"serviceEn\": \"filling\", \"status\": \"completed\", \"completedAt\": \"2026-12-09T16:00:00+02:00\" },\n  { \"id\": \"RV-2004\", \"name\": \"Sample Patient D\", \"lang\": \"en\", \"serviceAr\": \"تنظيف\", \"serviceEn\": \"cleaning\", \"status\": \"completed\", \"completedAt\": \"2026-12-09T12:00:00+02:00\", \"requestedAt\": \"2026-12-09T14:30:00+02:00\" },\n  { \"id\": \"RV-2005\", \"name\": \"Sample Patient E\", \"lang\": \"ar\", \"serviceAr\": \"فينير\", \"serviceEn\": \"veneers\", \"status\": \"completed\", \"completedAt\": \"2026-12-10T10:00:00+02:00\", \"requestedAt\": \"2026-12-10T12:10:00+02:00\", \"rating\": 5 },\n  { \"id\": \"RV-2006\", \"name\": \"Sample Patient F\", \"lang\": \"en\", \"serviceAr\": \"حشو\", \"serviceEn\": \"filling\", \"status\": \"completed\", \"completedAt\": \"2026-12-10T09:00:00+02:00\", \"requestedAt\": \"2026-12-10T11:05:00+02:00\", \"rating\": 2, \"comment\": \"Waited 40 minutes past my slot.\" },\n  { \"id\": \"RV-2007\", \"name\": \"Sample Patient G\", \"lang\": \"ar\", \"serviceAr\": \"تنظيف\", \"serviceEn\": \"cleaning\", \"status\": \"completed\", \"completedAt\": \"2026-12-09T13:00:00+02:00\", \"requestedAt\": \"2026-12-09T15:00:00+02:00\", \"rating\": 4, \"reviewLinkSentAt\": \"2026-12-09T15:20:00+02:00\" },\n  { \"id\": \"RV-2008\", \"name\": \"Sample Patient H\", \"lang\": \"en\", \"serviceAr\": \"حشو\", \"serviceEn\": \"filling\", \"status\": \"completed\", \"completedAt\": \"2026-12-09T11:00:00+02:00\", \"requestedAt\": \"2026-12-09T13:00:00+02:00\", \"rating\": 3, \"reviewLinkSentAt\": \"2026-12-09T13:30:00+02:00\", \"staffAlertedAt\": \"2026-12-09T13:30:00+02:00\" },\n  { \"id\": \"RV-2009\", \"name\": \"Sample Patient I\", \"lang\": \"ar\", \"serviceAr\": \"فينير\", \"serviceEn\": \"veneers\", \"status\": \"completed\", \"completedAt\": \"2026-12-10T13:00:00+02:00\", \"requestedAt\": \"2026-12-10T15:05:00+02:00\", \"rating\": 1, \"comment\": \"Not what was agreed.\" }\n];\nreturn rows.map((v) => ({ json: Object.assign({}, v, { now }) }));"
+      },
+      "name": "Sample visits (replace me)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "sample-visits-replace-me-"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Which finished visits should get a feedback request now.\n// A request goes out 2 to 24 hours after the visit, once, and only if the visit really finished.\n\nfunction requestText(v, reviewUrl) {\n  const ar = (v.lang || 'ar') === 'ar';\n  return ar\n    ? 'شكراً ' + v.name + ' على زيارتك. من ١ لـ ٥، تقيّم تجربتك في ' + (v.serviceAr || '') + ' كام؟ ردك بيساعدنا نتحسن.'\n    : 'Thanks for visiting, ' + v.name + '. From 1 to 5, how was your ' + (v.serviceEn || 'visit') + '? Your answer helps us improve.';\n}\n\nfunction dueRequests(visits, nowISO) {\n  const now = new Date(nowISO).getTime();\n  const out = [];\n  for (const v of visits) {\n    if (v.status !== 'completed' || !v.completedAt || v.requestedAt) continue;\n    const age = (now - new Date(v.completedAt).getTime()) / 3600000;\n    if (age >= 2 && age <= 24) out.push({ visitId: v.id, action: 'request', text: requestText(v) });\n  }\n  return out;\n}\n\n// One polite nudge, 24 hours after the request, only if there is still no rating.\nfunction dueNudges(visits, nowISO) {\n  const now = new Date(nowISO).getTime();\n  const out = [];\n  for (const v of visits) {\n    if (!v.requestedAt || v.rating != null || v.nudgedAt) continue;\n    const age = (now - new Date(v.requestedAt).getTime()) / 3600000;\n    if (age >= 24) {\n      const ar = (v.lang || 'ar') === 'ar';\n      out.push({ visitId: v.id, action: 'nudge', text: ar ? 'لو فاضي، رد برقم من ١ لـ ٥ على تجربتك. شكراً ' + v.name + '.' : 'If you have a moment, reply with a number from 1 to 5. Thank you, ' + v.name + '.' });\n    }\n  }\n  return out;\n}\n\n\nconst rows = $input.all().map((i) => i.json);\nconst now = rows[0]?.now || new Date().toISOString();\nreturn dueRequests(rows, now).concat(dueNudges(rows, now)).map((r) => ({ json: r }));"
+      },
+      "name": "Feedback requests due",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        -140
+      ],
+      "id": "feedback-requests-due"
+    },
+    {
+      "parameters": {
+        "jsCode": "// What happens to a rating once it arrives.\n// Everyone who rates is offered the same public review link. A rating of 3 or lower ALSO alerts staff\n// so a person can follow up privately. Nobody is hidden from the public review link because they were unhappy.\n\nconst LOW = 3;\n\nfunction parseRating(text) {\n  if (text == null) return null;\n  const map = { '١': '1', '٢': '2', '٣': '3', '٤': '4', '٥': '5' };\n  const s = String(text).replace(/[١-٥]/g, (c) => map[c]);\n  const m = s.match(/[1-5]/);\n  return m ? Number(m[0]) : null;\n}\n\nfunction route(visits) {\n  const out = [];\n  for (const v of visits) {\n    if (v.rating == null) continue;\n    const ar = (v.lang || 'ar') === 'ar';\n    if (!v.reviewLinkSentAt) {\n      out.push({ visitId: v.id, action: 'review_link', rating: v.rating,\n        text: ar ? 'شكراً ' + v.name + '. لو تحب تشارك رأيك علناً، ده اللينك: {{REVIEW_URL}}' : 'Thank you, ' + v.name + '. If you would like to share your view publicly, here is the link: {{REVIEW_URL}}' });\n    }\n    if (v.rating <= LOW && !v.staffAlertedAt) {\n      out.push({ visitId: v.id, action: 'staff_alert', rating: v.rating, comment: v.comment || '',\n        text: 'Low rating (' + v.rating + '/5) from ' + v.name + ' after ' + (v.serviceEn || v.serviceAr) + '. Please call or message them personally.' });\n    }\n  }\n  return out;\n}\n\n\nconst rows = $input.all().map((i) => i.json);\nreturn route(rows).map((r) => ({ json: r }));"
+      },
+      "name": "Route ratings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "id": "route-ratings"
+    },
+    {
+      "parameters": {
+        "jsCode": "// The numbers a clinic manager wants: how many answered, the average, who needs a call.\n\nfunction summarize(visits) {\n  const asked = visits.filter((v) => v.requestedAt);\n  const rated = asked.filter((v) => v.rating != null);\n  const sum = rated.reduce((a, v) => a + v.rating, 0);\n  const services = {};\n  for (const v of rated) {\n    const k = v.serviceEn || v.serviceAr;\n    (services[k] = services[k] || []).push(v.rating);\n  }\n  return {\n    asked: asked.length,\n    rated: rated.length,\n    replyRate: asked.length ? Math.round((rated.length / asked.length) * 1000) / 10 : null,\n    average: rated.length ? Math.round((sum / rated.length) * 10) / 10 : null,\n    low: rated.filter((v) => v.rating <= 3).length,\n    byService: Object.entries(services).map(([service, r]) => ({ service, n: r.length, average: Math.round((r.reduce((a, b) => a + b, 0) / r.length) * 10) / 10 })),\n  };\n}\n\n\nconst rows = $input.all().map((i) => i.json);\nreturn [{ json: summarize(rows) }];"
+      },
+      "name": "Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        140
+      ],
+      "id": "summary"
+    }
+  ],
+  "connections": {
+    "Every 15 minutes": {
+      "main": [
+        [
+          {
+            "node": "Sample visits (replace me)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample visits (replace me)": {
+      "main": [
+        [
+          {
+            "node": "Feedback requests due",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Route ratings",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "note": "Generated by build.js. Sample data only, no credentials."
+  }
+}
