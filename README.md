@@ -2,7 +2,7 @@
 
 One n8n workflow for a clinic: ask patients for a 1 to 5 rating after a finished visit, offer everyone the same public review link, and alert staff when someone rates 3 or lower so a person can follow up.
 
-Live demo: **DEMO_URL**
+Live demo: [mohamed-oda245.github.io/review-request-feedback-router/demo](https://mohamed-oda245.github.io/review-request-feedback-router/demo/) - the same request, routing and summary code running in the page, with the clock fixed at three points.
 
 > **Sample data only.** The nine visits in this repo are synthetic. There is no real clinic, no real patient, and the workflow file carries no credentials and calls nothing by itself.
 
